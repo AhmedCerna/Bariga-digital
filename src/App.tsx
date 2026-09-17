@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
+import { buildWhatsAppUrl, WHATSAPP_MESSAGES } from './lib/whatsapp';
+import { CONTACTS, NAV_LINKS, currencyForOffice, type Currency } from './data/site';
 
 // Project interfaces
 interface Project {
@@ -24,7 +26,7 @@ export default function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   
   // Pricing currency state ('KES' or 'USD')
-  const [currency, setCurrency] = useState<'KES' | 'USD'>('KES');
+  const [currency, setCurrency] = useState<Currency>('KES');
   
   // Active navigation link tracking on scroll
   const [activeSection, setActiveSection] = useState('hero');
@@ -40,16 +42,15 @@ export default function App() {
   ]);
   const [customClientName, setCustomClientName] = useState<string>('');
 
-  // Regional Contact Information (Kenya & Somalia offices)
-  const CONTACTS = [
-    { id: 'nairobi', label: 'Nairobi HQ', number: '254114347008', display: '+254 114 347 008', region: 'Kenya' },
-    { id: 'garowe', label: 'Garowe Office', number: '252904370000', display: '+252 90 437 0000', region: 'Somalia' },
-    { id: 'mogadishu', label: 'Mogadishu Office', number: '252907724972', display: '+252 90 772 4972', region: 'Somalia' }
-  ];
-
   const [activeContactIndex, setActiveContactIndex] = useState(0);
   const activeContact = CONTACTS[activeContactIndex];
   const WHATSAPP_NUMBER = activeContact.number;
+
+  // Switch the active office and align the pricing currency to its region.
+  const selectOffice = (idx: number) => {
+    setActiveContactIndex(idx);
+    setCurrency(currencyForOffice(idx));
+  };
 
   // Services list
   const services: Service[] = [
@@ -74,6 +75,13 @@ export default function App() {
       features: ['Interactive Property Grids', 'Advanced Layout Filters', 'WhatsApp Agent Hotlink', 'Virtual Video Tour Embeds'],
       colorClass: 'from-blue-500/10 to-transparent'
     }
+  ];
+
+  // Compact niche highlights shown in the hero artwork column
+  const heroNiches = [
+    { icon: 'fa-utensils', title: 'Restaurants & Cafés', desc: 'Digital menus, maps & direct ordering for local eats.' },
+    { icon: 'fa-hotel', title: 'Hotels & Hospitality', desc: 'Room showcases and booking inquiries that convert.' },
+    { icon: 'fa-building', title: 'Real Estate Agencies', desc: 'Modern property listings with high-res galleries.' }
   ];
 
   // Placeholder Projects with modern styling
@@ -168,6 +176,13 @@ export default function App() {
       ]
     }
   };
+
+  // Display metadata for each pricing tier; `highlighted` styles the popular plan.
+  const pricingTiers: { key: keyof typeof pricingPlans; eyebrow: string; highlighted: boolean }[] = [
+    { key: 'Starter', eyebrow: 'Starter Setup', highlighted: false },
+    { key: 'Business', eyebrow: 'Business Growth', highlighted: true },
+    { key: 'Premium', eyebrow: 'Premium Custom', highlighted: false }
+  ];
 
   // Why Bariga Digital checklist items
   const whyUsItems = [
@@ -287,7 +302,7 @@ export default function App() {
     const clientGreeting = customClientName ? `Hi ${recipient}, I'm ${customClientName}` : `Hi ${recipient}`;
     const selectedList = selectedFeatures.join(', ');
     const textMessage = `${clientGreeting}. I'm looking for a modern, ultra-fast website for my ${selectedIndustry} business. I'm highly interested in these custom options: [${selectedList}]. Please get back to me with a free draft proposal!`;
-    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(textMessage)}`;
+    return buildWhatsAppUrl(WHATSAPP_NUMBER, textMessage);
   };
 
   // Helper smooth scroll
@@ -320,14 +335,7 @@ export default function App() {
 
           {/* Desktop Nav Links */}
           <nav className="hidden lg:flex items-center space-x-8">
-            {[
-              { id: 'services', label: 'Services' },
-              { id: 'work', label: 'Work' },
-              { id: 'pricing', label: 'Pricing' },
-              { id: 'process', label: 'Process' },
-              { id: 'why-us', label: 'Why Us' },
-              { id: 'contact', label: 'Contact' }
-            ].map((item) => (
+            {NAV_LINKS.map((item) => (
               <a
                 key={item.id}
                 href={`#${item.id}`}
@@ -346,12 +354,7 @@ export default function App() {
             <div className="relative inline-block text-left">
               <select
                 value={activeContactIndex}
-                onChange={(e) => {
-                  const idx = parseInt(e.target.value);
-                  setActiveContactIndex(idx);
-                  // Auto-switch currency depending on office
-                  setCurrency(idx === 0 ? 'KES' : 'USD');
-                }}
+                onChange={(e) => selectOffice(parseInt(e.target.value))}
                 className="bg-surface/90 border border-border-custom text-text-muted hover:text-white rounded-md text-xs font-bold px-3 py-2.5 focus:outline-none focus:border-primary cursor-pointer transition-colors"
                 id="header-office-select"
               >
@@ -364,7 +367,7 @@ export default function App() {
             </div>
 
             <a 
-              href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hi%20Bariga%20Digital%2C%20I%27m%20interested%20in%20a%20website%20quote`}
+              href={buildWhatsAppUrl(WHATSAPP_NUMBER, WHATSAPP_MESSAGES.quote)}
               target="_blank"
               rel="noopener noreferrer"
               className="px-5 py-2.5 rounded-md text-xs font-bold tracking-wider uppercase bg-primary hover:bg-primary-hover text-white transition-all duration-200 border border-primary-hover shadow-[0_4px_14px_rgba(255,107,53,0.3)] hover:translate-y-[-1px]"
@@ -389,14 +392,7 @@ export default function App() {
         {/* Mobile Fullscreen slide-down Nav */}
         <div className={`lg:hidden fixed inset-x-0 top-[70px] bg-bg-alt/98 border-b border-border-custom backdrop-blur-lg transition-all duration-300 overflow-hidden ${isMenuOpen ? 'max-h-[450px] py-6 opacity-100' : 'max-h-0 py-0 opacity-0'}`} id="mobile-nav-panel">
           <div className="flex flex-col space-y-4 px-6">
-            {[
-              { id: 'services', label: 'Services' },
-              { id: 'work', label: 'Work' },
-              { id: 'pricing', label: 'Pricing' },
-              { id: 'process', label: 'Process' },
-              { id: 'why-us', label: 'Why Us' },
-              { id: 'contact', label: 'Contact' }
-            ].map((item) => (
+            {NAV_LINKS.map((item) => (
               <a
                 key={item.id}
                 href={`#${item.id}`}
@@ -408,7 +404,7 @@ export default function App() {
               </a>
             ))}
             <a 
-              href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hi%20Bariga%20Digital%2C%20I%27m%20interested%20in%20a%20website%20quote`}
+              href={buildWhatsAppUrl(WHATSAPP_NUMBER, WHATSAPP_MESSAGES.quote)}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-2 w-full py-3 rounded-md text-sm font-bold text-center tracking-wider uppercase bg-primary hover:bg-primary-hover text-white transition-all duration-200 border border-primary-hover block"
@@ -425,10 +421,7 @@ export default function App() {
                 {CONTACTS.map((c, idx) => (
                   <button
                     key={c.id}
-                    onClick={() => {
-                      setActiveContactIndex(idx);
-                      setCurrency(idx === 0 ? 'KES' : 'USD');
-                    }}
+                    onClick={() => selectOffice(idx)}
                     className={`py-2 px-1 rounded text-center text-[10px] font-bold uppercase tracking-wider transition-all duration-150 border ${activeContactIndex === idx ? 'bg-primary border-primary text-white shadow' : 'bg-bg border-border-custom/40 text-text-muted'}`}
                     id={`mobile-contact-btn-${c.id}`}
                   >
@@ -475,7 +468,7 @@ export default function App() {
               {/* Dynamic conversion CTAs */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto pt-4" id="hero-actions">
                 <a 
-                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hi%20Bariga%20Digital%2C%20I%27m%20interested%20in%20a%20website`}
+                  href={buildWhatsAppUrl(WHATSAPP_NUMBER, WHATSAPP_MESSAGES.website)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-8 py-4 rounded-md text-sm font-bold tracking-wider uppercase bg-primary hover:bg-primary-hover text-white transition-all duration-200 text-center flex items-center justify-center space-x-3 shadow-lg hover:scale-[1.01]"
@@ -519,44 +512,19 @@ export default function App() {
               <h2 className="text-2xl font-display font-bold text-white mb-2 tracking-tight">Specialized for your business</h2>
               
               <div className="grid grid-cols-1 gap-4">
-                {/* Restaurant Card */}
-                <div className="p-4 bg-surface border border-border-custom rounded-2xl group hover:border-primary transition-all duration-300">
-                  <div className="flex items-start space-x-4">
-                    <div className="p-3 bg-primary/10 rounded-xl text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-300">
-                      <i className="fa-solid fa-utensils text-lg"></i>
-                    </div>
-                    <div>
-                      <h3 className="font-display font-bold text-base text-white group-hover:text-primary transition-colors">Restaurants & Cafés</h3>
-                      <p className="text-xs text-text-muted mt-0.5 font-sans leading-relaxed">Digital menus, maps & direct ordering for local eats.</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Hotel Card */}
-                <div className="p-4 bg-surface border border-border-custom rounded-2xl group hover:border-primary transition-all duration-300">
-                  <div className="flex items-start space-x-4">
-                    <div className="p-3 bg-primary/10 rounded-xl text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-300">
-                      <i className="fa-solid fa-hotel text-lg"></i>
-                    </div>
-                    <div>
-                      <h3 className="font-display font-bold text-base text-white group-hover:text-primary transition-colors">Hotels & Hospitality</h3>
-                      <p className="text-xs text-text-muted mt-0.5 font-sans leading-relaxed">Room showcases and booking inquiries that convert.</p>
+                {heroNiches.map((niche) => (
+                  <div key={niche.title} className="p-4 bg-surface border border-border-custom rounded-2xl group hover:border-primary transition-all duration-300">
+                    <div className="flex items-start space-x-4">
+                      <div className="p-3 bg-primary/10 rounded-xl text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-300">
+                        <i className={`fa-solid ${niche.icon} text-lg`}></i>
+                      </div>
+                      <div>
+                        <h3 className="font-display font-bold text-base text-white group-hover:text-primary transition-colors">{niche.title}</h3>
+                        <p className="text-xs text-text-muted mt-0.5 font-sans leading-relaxed">{niche.desc}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-
-                {/* Real Estate Card */}
-                <div className="p-4 bg-surface border border-border-custom rounded-2xl group hover:border-primary transition-all duration-300">
-                  <div className="flex items-start space-x-4">
-                    <div className="p-3 bg-primary/10 rounded-xl text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-300">
-                      <i className="fa-solid fa-building text-lg"></i>
-                    </div>
-                    <div>
-                      <h3 className="font-display font-bold text-base text-white group-hover:text-primary transition-colors">Real Estate Agencies</h3>
-                      <p className="text-sm text-xs text-text-muted mt-0.5 font-sans leading-relaxed">Modern property listings with high-res galleries.</p>
-                    </div>
-                  </div>
-                </div>
+                ))}
               </div>
 
               {/* Highlight Popular Plan Card */}
@@ -728,7 +696,7 @@ export default function App() {
                 Get a custom conceptual web draft designed completely free.
               </p>
               <a 
-                href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hi%20Ahmed%2C%20I%27d%20love%20a%20free%20concept%20draft%20for%20my%20business`}
+                href={buildWhatsAppUrl(WHATSAPP_NUMBER, WHATSAPP_MESSAGES.freeDraft)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-5 py-2.5 rounded bg-surface border border-border-custom hover:border-primary text-xs font-bold text-white uppercase tracking-wider hover:bg-primary transition-colors"
@@ -778,115 +746,55 @@ export default function App() {
 
           {/* Pricing Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch pt-4" id="pricing-grid">
-            
-            {/* Starter Plan */}
-            <div className="reveal-hidden bg-surface border border-border-custom p-6 lg:p-7 rounded-2xl flex flex-col justify-between hover:border-border-custom/80 transition-all duration-300" id="pricing-starter">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-text-muted font-display">Starter Setup</span>
-                <div className="flex items-baseline mt-4 mb-2">
-                  <span className="text-4xl font-display font-bold text-white tracking-tight">
-                    {pricingPlans.Starter[currency]}
-                  </span>
-                  <span className="text-xs text-text-muted ml-2">Flat Rate</span>
-                </div>
-                <p className="text-xs text-text-muted mb-6">{pricingPlans.Starter.sub}</p>
-                
-                <ul className="space-y-3.5 pt-6 border-t border-border-custom/50">
-                  {pricingPlans.Starter.features.map((feat, index) => (
-                    <li key={index} className="flex items-start text-xs text-text">
-                      <i className="fa-solid fa-check text-primary mr-2.5 mt-0.5"></i>
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="pt-8">
-                <a 
-                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hi%20Bariga%20Digital%2C%20I%27d%20like%20to%20get%20started%20on%20the%20Starter%20Plan%20(${pricingPlans.Starter[currency]})`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-3 rounded text-center text-xs font-bold tracking-wider uppercase bg-bg-alt hover:bg-bg border border-border-custom hover:border-primary text-white block transition-colors"
-                  id="pricing-starter-cta"
+            {pricingTiers.map(({ key, eyebrow, highlighted }) => {
+              const plan = pricingPlans[key];
+              const slug = key.toLowerCase();
+              return (
+                <div
+                  key={key}
+                  className={`reveal-hidden bg-surface p-6 lg:p-7 rounded-2xl flex flex-col justify-between transition-all duration-300 ${highlighted ? 'border-2 border-primary relative shadow-glow scale-100 lg:scale-[1.03] z-10' : 'border border-border-custom hover:border-border-custom/80'}`}
+                  id={`pricing-${slug}`}
                 >
-                  Get Started
-                </a>
-              </div>
-            </div>
+                  {highlighted && (
+                    <div className="absolute top-0 right-1/2 translate-x-1/2 -translate-y-1/2 bg-primary text-white text-[10px] font-bold tracking-widest uppercase px-4 py-1 rounded-full shadow-md">
+                      Most Popular
+                    </div>
+                  )}
 
-            {/* Business Plan (MOST POPULAR) */}
-            <div className="reveal-hidden bg-surface border-2 border-primary p-6 lg:p-7 rounded-2xl flex flex-col justify-between relative shadow-glow scale-100 lg:scale-[1.03] transition-all duration-300 z-10" id="pricing-business">
-              <div className="absolute top-0 right-1/2 translate-x-1/2 -translate-y-1/2 bg-primary text-white text-[10px] font-bold tracking-widest uppercase px-4 py-1 rounded-full shadow-md">
-                Most Popular
-              </div>
+                  <div>
+                    <span className={`text-xs font-bold uppercase tracking-widest font-display ${highlighted ? 'text-primary' : 'text-text-muted'}`}>{eyebrow}</span>
+                    <div className="flex items-baseline mt-4 mb-2">
+                      <span className={`font-display font-bold text-white tracking-tight ${highlighted ? 'text-5xl' : 'text-4xl'}`}>
+                        {plan[currency]}
+                      </span>
+                      <span className="text-xs text-text-muted ml-2">Flat Rate</span>
+                    </div>
+                    <p className="text-xs text-text-muted mb-6">{plan.sub}</p>
 
-              <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-primary font-display">Business Growth</span>
-                <div className="flex items-baseline mt-4 mb-2">
-                  <span className="text-5xl font-display font-bold text-white tracking-tight">
-                    {pricingPlans.Business[currency]}
-                  </span>
-                  <span className="text-xs text-text-muted ml-2">Flat Rate</span>
+                    <ul className="space-y-3.5 pt-6 border-t border-border-custom/50">
+                      {plan.features.map((feat, index) => (
+                        <li key={index} className="flex items-start text-xs text-text">
+                          <i className={`fa-solid fa-check mr-2.5 mt-0.5 ${highlighted ? 'text-secondary' : 'text-primary'}`}></i>
+                          <span className={highlighted ? 'font-medium text-white' : undefined}>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="pt-8">
+                    <a 
+                      href={buildWhatsAppUrl(WHATSAPP_NUMBER, WHATSAPP_MESSAGES.plan(key, plan[currency]))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`w-full rounded text-center text-xs font-bold tracking-wider uppercase text-white block transition-colors ${highlighted ? 'py-4 bg-primary hover:bg-primary-hover shadow-lg hover:scale-[1.01]' : 'py-3 bg-bg-alt hover:bg-bg border border-border-custom hover:border-primary'}`}
+                      id={`pricing-${slug}-cta`}
+                    >
+                      Get Started
+                    </a>
+                  </div>
                 </div>
-                <p className="text-xs text-text-muted mb-6">{pricingPlans.Business.sub}</p>
-                
-                <ul className="space-y-3.5 pt-6 border-t border-border-custom/50">
-                  {pricingPlans.Business.features.map((feat, index) => (
-                    <li key={index} className="flex items-start text-xs text-text">
-                      <i className="fa-solid fa-check text-secondary mr-2.5 mt-0.5"></i>
-                      <span className="font-medium text-white">{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="pt-8">
-                <a 
-                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hi%20Bariga%20Digital%2C%20I%27d%20like%20to%20get%20started%20on%20the%20Business%20Plan%20(${pricingPlans.Business[currency]})`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-4 rounded text-center text-xs font-bold tracking-wider uppercase bg-primary hover:bg-primary-hover text-white block transition-colors shadow-lg hover:scale-[1.01]"
-                  id="pricing-business-cta"
-                >
-                  Get Started
-                </a>
-              </div>
-            </div>
-
-            {/* Premium Plan */}
-            <div className="reveal-hidden bg-surface border border-border-custom p-6 lg:p-7 rounded-2xl flex flex-col justify-between hover:border-border-custom/80 transition-all duration-300" id="pricing-premium">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-text-muted font-display">Premium Custom</span>
-                <div className="flex items-baseline mt-4 mb-2">
-                  <span className="text-4xl font-display font-bold text-white tracking-tight">
-                    {pricingPlans.Premium[currency]}
-                  </span>
-                  <span className="text-xs text-text-muted ml-2">Flat Rate</span>
-                </div>
-                <p className="text-xs text-text-muted mb-6">{pricingPlans.Premium.sub}</p>
-                
-                <ul className="space-y-3.5 pt-6 border-t border-border-custom/50">
-                  {pricingPlans.Premium.features.map((feat, index) => (
-                    <li key={index} className="flex items-start text-xs text-text">
-                      <i className="fa-solid fa-check text-primary mr-2.5 mt-0.5"></i>
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="pt-8">
-                <a 
-                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hi%20Bariga%20Digital%2C%20I%27d%20like%20to%20get%20started%20on%20the%20Premium%20Plan%20(${pricingPlans.Premium[currency]})`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-3 rounded text-center text-xs font-bold tracking-wider uppercase bg-bg-alt hover:bg-bg border border-border-custom hover:border-primary text-white block transition-colors"
-                  id="pricing-premium-cta"
-                >
-                  Get Started
-                </a>
-              </div>
-            </div>
+              );
+            })}
 
           </div>
 
@@ -1067,15 +975,11 @@ export default function App() {
                   {CONTACTS.map((c, idx) => (
                     <a
                       key={c.id}
-                      href={`https://wa.me/${c.number}?text=Hi%20Bariga%20Digital%2C%20I%27d%20like%20to%20chat%20about%20a%20website%20proposal`}
+                      href={buildWhatsAppUrl(c.number, WHATSAPP_MESSAGES.proposal)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={`p-3 rounded-xl border flex items-center justify-between group transition-all duration-200 ${activeContactIndex === idx ? 'bg-primary/5 border-primary/40' : 'bg-surface border-border-custom hover:border-border-custom/80'}`}
-                      onClick={(e) => {
-                        // Let it route, but also change the active spec preview route
-                        setActiveContactIndex(idx);
-                        setCurrency(idx === 0 ? 'KES' : 'USD');
-                      }}
+                      onClick={() => selectOffice(idx)}
                     >
                       <div className="flex items-center space-x-3">
                         <div className="w-8 h-8 rounded-full bg-[#25D366]/10 flex items-center justify-center text-[#25D366]">
@@ -1134,11 +1038,7 @@ export default function App() {
                     <div className="relative">
                       <select
                         value={activeContactIndex}
-                        onChange={(e) => {
-                          const idx = parseInt(e.target.value);
-                          setActiveContactIndex(idx);
-                          setCurrency(idx === 0 ? 'KES' : 'USD');
-                        }}
+                        onChange={(e) => selectOffice(parseInt(e.target.value))}
                         className="w-full bg-bg border border-border-custom rounded px-4 py-3 text-sm text-white focus:outline-none focus:border-primary transition-colors font-sans appearance-none cursor-pointer"
                         id="input-contact-route"
                       >
@@ -1298,7 +1198,7 @@ export default function App() {
                   <div key={c.id} className="flex flex-col">
                     <span className="text-[10px] text-text-muted leading-none font-medium uppercase tracking-wider">{c.label} ({c.region})</span>
                     <a 
-                      href={`https://wa.me/${c.number}`}
+                      href={buildWhatsAppUrl(c.number)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-xs text-primary font-bold hover:underline mt-1 font-sans"
@@ -1327,7 +1227,7 @@ export default function App() {
 
       {/* 11. FLOATING STICKY WHATSAPP TRIGGER */}
       <a 
-        href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hi%20Bariga%20Digital%2C%20I%27m%20interested%20in%20a%20website`}
+        href={buildWhatsAppUrl(WHATSAPP_NUMBER, WHATSAPP_MESSAGES.website)}
         target="_blank"
         rel="noopener noreferrer"
         className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-[#25D366] hover:bg-[#20ba59] text-white rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-110 active:scale-95 duration-200 pulse-button"
