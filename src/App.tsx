@@ -48,8 +48,20 @@ export default function App() {
   ];
 
   const [activeContactIndex, setActiveContactIndex] = useState(0);
-  const activeContact = CONTACTS[activeContactIndex];
+  // Fall back to the primary office if the index ever goes out of range so an
+  // invalid selection can never crash the whole page during render.
+  const activeContact = CONTACTS[activeContactIndex] ?? CONTACTS[0];
   const WHATSAPP_NUMBER = activeContact.number;
+
+  // Validate a contact index before storing it. Parsing a <select> value can
+  // yield NaN or an out-of-range number; silently accepting it would break the
+  // WhatsApp links and crash the render, so clamp back to the primary office.
+  const selectContact = (rawValue: string) => {
+    const idx = Number.parseInt(rawValue, 10);
+    const safeIdx = Number.isInteger(idx) && idx >= 0 && idx < CONTACTS.length ? idx : 0;
+    setActiveContactIndex(safeIdx);
+    setCurrency(safeIdx === 0 ? 'KES' : 'USD');
+  };
 
   // Services list
   const services: Service[] = [
@@ -267,9 +279,12 @@ export default function App() {
   // Keep selected features updated when industry template switches
   const handleIndustryChange = (industry: string) => {
     setSelectedIndustry(industry);
-    // Auto-select first two templates features
+    // Auto-select the first two template features. Slicing (instead of indexing
+    // [0] and [1]) avoids silently seeding the selection with `undefined`
+    // entries when a template defines fewer than two features, which would
+    // otherwise leak empty items into the generated WhatsApp message.
     const defaults = featureOptionsMap[industry] || [];
-    setSelectedFeatures([defaults[0], defaults[1]]);
+    setSelectedFeatures(defaults.slice(0, 2));
   };
 
   const handleToggleFeature = (feature: string) => {
@@ -346,12 +361,7 @@ export default function App() {
             <div className="relative inline-block text-left">
               <select
                 value={activeContactIndex}
-                onChange={(e) => {
-                  const idx = parseInt(e.target.value);
-                  setActiveContactIndex(idx);
-                  // Auto-switch currency depending on office
-                  setCurrency(idx === 0 ? 'KES' : 'USD');
-                }}
+                onChange={(e) => selectContact(e.target.value)}
                 className="bg-surface/90 border border-border-custom text-text-muted hover:text-white rounded-md text-xs font-bold px-3 py-2.5 focus:outline-none focus:border-primary cursor-pointer transition-colors"
                 id="header-office-select"
               >
@@ -1134,11 +1144,7 @@ export default function App() {
                     <div className="relative">
                       <select
                         value={activeContactIndex}
-                        onChange={(e) => {
-                          const idx = parseInt(e.target.value);
-                          setActiveContactIndex(idx);
-                          setCurrency(idx === 0 ? 'KES' : 'USD');
-                        }}
+                        onChange={(e) => selectContact(e.target.value)}
                         className="w-full bg-bg border border-border-custom rounded px-4 py-3 text-sm text-white focus:outline-none focus:border-primary transition-colors font-sans appearance-none cursor-pointer"
                         id="input-contact-route"
                       >
