@@ -3,7 +3,7 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 
-const NAIROBI = '254114347008';
+const NAIROBI = '254186388397';
 const GAROWE = '252904370000';
 const MOGADISHU = '252907724972';
 

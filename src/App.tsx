@@ -42,7 +42,7 @@ export default function App() {
 
   // Regional Contact Information (Kenya & Somalia offices)
   const CONTACTS = [
-    { id: 'nairobi', label: 'Nairobi HQ', number: '254114347008', display: '+254 114 347 008', region: 'Kenya' },
+    { id: 'nairobi', label: 'Nairobi HQ', number: '254186388397', display: '+254 186 388 397', region: 'Kenya' },
     { id: 'garowe', label: 'Garowe Office', number: '252904370000', display: '+252 90 437 0000', region: 'Somalia' },
     { id: 'mogadishu', label: 'Mogadishu Office', number: '252907724972', display: '+252 90 772 4972', region: 'Somalia' }
   ];
